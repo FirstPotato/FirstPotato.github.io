@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="课表">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <title>私密课表</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #152033;
+      --line: #243249;
+      --text: #e8eef8;
+      --muted: #93a4bf;
+      --accent: #7dd3fc;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    body { padding: env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom)); }
+    .hidden { display: none !important; }
+
+    /* Lock View */
+    .lock-wrap {
+      min-height: calc(100vh - 100px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .lock-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 24px 20px;
+    }
+    .lock-title { font-size: 20px; font-weight: 700; margin: 0 0 6px; }
+    .lock-sub { font-size: 13px; color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
+    .lock-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #0d1626;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+    .lock-input:focus { border-color: var(--accent); }
+    .lock-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 12px 0 16px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .lock-btn {
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      border-radius: 12px;
+      background: #1d4ed8;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lock-btn:disabled { opacity: 0.6; cursor: default; }
+    .lock-err {
+      min-height: 18px;
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--danger);
+      line-height: 1.4;
+    }
+
+    /* App View */
+    header { padding: 18px 16px 10px; }
+    .head-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .kicker { color: var(--muted); font-size: 12px; letter-spacing: .08em; }
+    .head-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      border: 1px solid var(--line);
+      background: #101a2c;
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 4px 9px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .icon-btn:active { color: var(--accent); border-color: var(--accent); }
+    h1 { margin: 4px 0 0; font-size: 22px; }
+    .sub { margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    nav {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      background: #101a2c; border-top: 1px solid var(--line);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    nav button {
+      background: none; border: 0; color: var(--muted); padding: 12px 0 10px; font-size: 14px;
+      cursor: pointer;
+    }
+    nav button.active { color: var(--accent); font-weight: 700; }
+    .page { display: none; padding: 0 16px 16px; }
+    .page.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+      padding: 14px; margin-bottom: 10px;
+    }
+    .row { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+    .course { font-size: 17px; font-weight: 700; }
+    .meta { color: var(--muted); font-size: 13px; margin-top: 6px; line-height: 1.5; }
+    .pill {
+      font-size: 12px; padding: 3px 8px; border-radius: 999px; color: #081018; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .empty { color: var(--muted); text-align: center; padding: 48px 12px; }
+    .day-title { margin: 16px 0 8px; color: var(--accent); font-size: 13px; font-weight: 700; }
+    .week-bar { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; }
+    .week-bar button {
+      flex: 0 0 auto; border: 1px solid var(--line); background: #101a2c; color: var(--text);
+      border-radius: 12px; padding: 8px 10px; font-size: 12px; cursor: pointer;
+    }
+    .week-bar button.on { background: #1d4ed8; border-color: #1d4ed8; }
+    .note { color: #fbbf24; font-size: 12px; margin-top: 6px; line-height: 1.5; }
+    .clock-row {
+      display: flex; justify-content: space-between; gap: 10px; color: var(--text);
+      font-size: 14px; margin-top: 6px; font-variant-numeric: tabular-nums;
+    }
+    #notices { color: #fbbf24; }
+  </style>
+</head>
+<body>
+  <main id="lock-view" class="lock-wrap">
+    <form id="lock-form" class="lock-card">
+      <h2 class="lock-title">🔒 私密课表</h2>
+      <p class="lock-sub">数据已端到端加密托管。请输入口令解锁（与「科研问答本」一致）。</p>
+      <input id="pw-input" class="lock-input" type="password" autocomplete="current-password" placeholder="输入解锁口令" required>
+      <label class="lock-check">
+        <input id="remember-chk" type="checkbox" checked>
+        <span>记住在本机（下次自动解锁）</span>
+      </label>
+      <button id="unlock-btn" class="lock-btn" type="submit">解锁进入</button>
+      <div id="lock-err" class="lock-err"></div>
+    </form>
+  </main>
+
+  <div id="app-view" class="hidden">
+    <header>
+      <div class="head-top">
+        <div class="kicker" id="kicker">私密课表</div>
+        <div class="head-actions">
+          <button id="refresh-btn" class="icon-btn" type="button" title="刷新最新加密数据">↻ 刷新</button>
+          <button id="lock-btn" class="icon-btn" type="button" title="锁定并清除本机记忆">🔒 锁定</button>
+        </div>
+      </div>
+      <h1 id="title">课表</h1>
+      <div class="sub" id="status">加载中…</div>
+      <div class="sub" id="notices"></div>
+    </header>
+
+    <section id="page-today" class="page active"></section>
+    <section id="page-week" class="page"></section>
+    <section id="page-courses" class="page"></section>
+
+    <nav>
+      <button class="active" data-page="today" type="button">今日</button>
+      <button data-page="week" type="button">本周</button>
+      <button data-page="courses" type="button">课程</button>
+    </nav>
+  </div>
+
+  <script>
+    const LS_PW = "timetable_pw_v1";
+    const LS_QA_PW = "qa_vault_pw_v1";
+    let activePassphrase = null;
+
+    function esc(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+
+    async function deriveKey(passphrase, saltB64, iterations) {
+      if (!window.crypto || !window.crypto.subtle) {
+        throw new Error("当前环境不支持 Web Crypto（请使用 HTTPS 访问）");
+      }
+      const enc = new TextEncoder();
+      const baseKey = await crypto.subtle.importKey(
+        "raw", enc.encode(passphrase), { name: "PBKDF2" }, false, ["deriveKey"]
+      );
+      return crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: b64ToBytes(saltB64),
+          iterations: iterations,
+          hash: "SHA-256",
+        },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"]
+      );
+    }
+
+    async function decryptEnvelope(passphrase, env) {
+      const key = await deriveKey(passphrase, env.salt, env.iter);
+      const pt = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: b64ToBytes(env.iv) },
+        key,
+        b64ToBytes(env.ct)
+      );
+      return JSON.parse(new TextDecoder().decode(pt));
+    }
+
+    function startApp(DATA) {
+      const WEEKDAYS = DATA.weekdayNames;
+      const termMonday = new Date(DATA.termMonday + "T00:00:00");
+
+      function pad(n) { return String(n).padStart(2, "0"); }
+      function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+      function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+      function mondayOf(d) {
+        const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        const delta = (x.getDay() + 6) % 7;
+        return addDays(x, -delta);
+      }
+      function weekNo(d) {
+        const diff = Math.round((mondayOf(d) - termMonday) / 86400000);
+        return DATA.weekStart + Math.floor(diff / 7);
+      }
+      function fmtDate(isoStr) {
+        const parts = isoStr.split("-");
+        return Number(parts[1]) + "月" + Number(parts[2]) + "日";
+      }
+
+      const today = new Date();
+      const todayIso = iso(today);
+      const currentWeek = weekNo(today);
+
+      document.getElementById("kicker").textContent = DATA.kicker || DATA.term || "私密课表";
+      document.getElementById("title").textContent = (DATA.title || "课表").replace(/^\d{4}[–-]\d{4}学年/, "");
+      document.getElementById("status").textContent =
+        fmtDate(todayIso) + " · " + WEEKDAYS[(today.getDay() + 6) % 7] +
+        (currentWeek >= DATA.weekStart && currentWeek <= DATA.weekEnd ? " · 第" + currentWeek + "周" : " · 不在上课周");
+      const notices = Array.isArray(DATA.noticeItems) ? DATA.noticeItems : (DATA.notes || []).slice(2);
+      document.getElementById("notices").textContent = notices.join(" · ");
+
+      function sessionsOn(dateIso) { return DATA.sessions.filter(s => s.date === dateIso); }
+      function sessionsInWeek(w) { return DATA.sessions.filter(s => s.week === w); }
+
+      function card(s) {
+        const clock = (s.start && s.end) ? `${s.start}–${s.end}` : "";
+        const teacher = s.teacher ? ` · ${esc(s.teacher)}` : "";
+        return `<article class="card" style="border-left: 5px solid ${esc(s.color)}">
+          <div class="row">
+            <div class="course">${esc(s.shortName)}</div>
+            <span class="pill" style="background:${esc(s.color)}">${esc(clock || s.period)}</span>
+          </div>
+          <div class="meta">${clock ? esc(s.period) + " · " : ""}${esc(s.location)}${teacher}<br>${esc(s.course)}</div>
+          ${s.note ? `<div class="note">${esc(s.note)}</div>` : ""}
+        </article>`;
+      }
+
+      function renderToday() {
+        const list = sessionsOn(todayIso);
+        const el = document.getElementById("page-today");
+        if (!list.length) {
+          el.innerHTML = `<div class="empty">今天没课</div>`;
+          return;
+        }
+        el.innerHTML = list.map(card).join("");
+      }
+
+      function renderWeek() {
+        let selected = currentWeek;
+        if (selected < DATA.weekStart || selected > DATA.weekEnd) selected = DATA.weekStart;
+        const el = document.getElementById("page-week");
+        function paint(w) {
+          const buttons = [];
+          for (let i = DATA.weekStart; i <= DATA.weekEnd; i++) {
+            buttons.push(`<button data-w="${i}" class="${i === w ? "on" : ""}" type="button">第${i}周</button>`);
+          }
+          const list = sessionsInWeek(w);
+          const byDay = {};
+          WEEKDAYS.forEach(name => { byDay[name] = []; });
+          list.forEach(s => { if (byDay[s.weekday]) byDay[s.weekday].push(s); });
+          let body = "";
+          WEEKDAYS.forEach(name => {
+            const items = byDay[name];
+            if (!items || !items.length) return;
+            body += `<div class="day-title">${esc(name)} · ${esc(fmtDate(items[0].date))}</div>` + items.map(card).join("");
+          });
+          if (!body) body = `<div class="empty">这一周没有课</div>`;
+          el.innerHTML = `<div class="week-bar">${buttons.join("")}</div>` + body;
+          el.querySelectorAll("[data-w]").forEach(btn => {
+            btn.onclick = () => paint(Number(btn.dataset.w));
+          });
+        }
+        paint(selected);
+      }
+
+      function renderCourses() {
+        const groups = {};
+        DATA.courses.forEach(c => {
+          (groups[c.shortName] ||= []).push(c);
+        });
+        const clocks = DATA.periodClocks || {};
+        const clockNums = Object.keys(clocks).sort((a, b) => Number(a) - Number(b));
+        const periodTable = clockNums.length ? `<article class="card">
+          <div class="course">教学楼节次时间</div>
+          <div class="meta">${esc(DATA.clockNote || "")}</div>
+          ${clockNums.map(n => {
+            const label = n === "9" ? "9（机动）节" : n + "节";
+            return `<div class="clock-row"><span>${esc(label)}</span><span>${esc(clocks[n].start)}–${esc(clocks[n].end)}</span></div>`;
+          }).join("")}
+        </article>` : "";
+        const el = document.getElementById("page-courses");
+        el.innerHTML = periodTable + Object.keys(groups).map(name => {
+          const items = groups[name];
+          const color = items[0].color;
+          const rows = items.map(c =>
+            `<div class="meta">${esc(c.weekday)} ${esc(c.period)}${c.start && c.end ? " " + esc(c.start) + "–" + esc(c.end) : ""} · ${esc(c.location)}<br>周次 ${esc(c.weeks)}${c.note ? " · " + esc(c.note) : ""}</div>`
+          ).join("");
+          return `<article class="card" style="border-left:5px solid ${esc(color)}">
+            <div class="course">${esc(name)}</div>
+            <div class="meta">${esc(items[0].course)}</div>
+            ${rows}
+          </article>`;
+        }).join("");
+      }
+
+      renderToday();
+      renderWeek();
+      renderCourses();
+    }
+
+    document.querySelectorAll("nav button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("page-" + btn.dataset.page).classList.add("active");
+      };
+    });
+
+    async function loadAndUnlock(passphrase, remember, bust) {
+      const errEl = document.getElementById("lock-err");
+      const btn = document.getElementById("unlock-btn");
+      errEl.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "解密中…";
+      try {
+        const url = bust ? `./timetable.enc.json?t=${Date.now()}` : "./timetable.enc.json";
+        const res = await fetch(url, { cache: "no-cache" });
+        if (!res.ok) throw new Error(`加载密文失败 (${res.status})`);
+        const env = await res.json();
+        const data = await decryptEnvelope(passphrase, env);
+        activePassphrase = passphrase;
+        if (remember) {
+          localStorage.setItem(LS_PW, passphrase);
+        } else {
+          localStorage.removeItem(LS_PW);
+        }
+        document.getElementById("lock-view").classList.add("hidden");
+        document.getElementById("app-view").classList.remove("hidden");
+        startApp(data);
+      } catch (err) {
+        console.error(err);
+        errEl.textContent =
+          err && err.name === "OperationError"
+            ? "口令不正确，无法解密（请检查大小写与符号）"
+            : `解锁失败：${err && err.message ? err.message : err}`;
+        localStorage.removeItem(LS_PW);
+        document.getElementById("app-view").classList.add("hidden");
+        document.getElementById("lock-view").classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "解锁进入";
+      }
+    }
+
+    document.getElementById("lock-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const pw = document.getElementById("pw-input").value.trim();
+      const remember = document.getElementById("remember-chk").checked;
+      if (!pw) return;
+      loadAndUnlock(pw, remember, false);
+    });
+
+    document.getElementById("refresh-btn").addEventListener("click", () => {
+      if (activePassphrase) {
+        loadAndUnlock(activePassphrase, document.getElementById("remember-chk").checked, true);
+      }
+    });
+
+    document.getElementById("lock-btn").addEventListener("click", () => {
+      activePassphrase = null;
+      localStorage.removeItem(LS_PW);
+      document.getElementById("pw-input").value = "";
+      document.getElementById("app-view").classList.add("hidden");
+      document.getElementById("lock-view").classList.remove("hidden");
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js?v=15", { updateViaCache: "none" });
+    }
+
+    (function boot() {
+      const saved = localStorage.getItem(LS_PW) || localStorage.getItem(LS_QA_PW);
+      if (saved) {
+        loadAndUnlock(saved, true, false);
+      }
+    })();
+  </script>
+</body>
+</html>

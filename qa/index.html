@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="问答本" />
+  <meta name="theme-color" content="#0b1220" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icon-180.png" />
+  <title>科研问答私密本</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --bg2: #121c30;
+      --card: #162238;
+      --card-u: #1c3158;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #e6edf7;
+      --muted: #93a4be;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.16);
+      --code-bg: #0a0f1c;
+      --warn: #f59e0b;
+      --danger: #f87171;
+      --fs: 15px;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+    body.light {
+      --bg: #f4f6fa;
+      --bg2: #ffffff;
+      --card: #ffffff;
+      --card-u: #e8f1ff;
+      --border: rgba(15, 23, 42, 0.1);
+      --text: #142033;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --code-bg: #eef2f8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      font-size: var(--fs); line-height: 1.65;
+    }
+    .hidden { display: none !important; }
+
+    /* Top Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + var(--safe-t)) 12px 10px;
+      display: flex; align-items: center; gap: 8px;
+      backdrop-filter: blur(12px);
+    }
+    .topbar-title {
+      flex: 1; min-width: 0; font-weight: 700; font-size: 16px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .icon-btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      border-radius: 10px; padding: 6px 10px; font-size: 14px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .icon-btn:active { opacity: 0.7; }
+
+    /* Lock View */
+    .lock-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 24px 18px;
+    }
+    .lock-card {
+      width: 100%; max-width: 390px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 20px; padding: 26px 22px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    }
+    .lock-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--accent-soft); color: var(--accent);
+      font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .lock-card h1 { margin: 0 0 6px; font-size: 21px; }
+    .lock-card p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+    .pw-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .pw-input {
+      flex: 1; min-width: 0; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-size: 16px; outline: none;
+    }
+    .pw-input:focus { border-color: var(--accent); }
+    .remember-row {
+      display: flex; align-items: center; gap: 8px; font-size: 13px;
+      color: var(--muted); margin-bottom: 16px; user-select: none;
+    }
+    .primary-btn {
+      width: 100%; padding: 12px; border: 0; border-radius: 12px;
+      background: var(--accent); color: #fff; font-size: 15px; font-weight: 700;
+      cursor: pointer;
+    }
+    .primary-btn:disabled { opacity: 0.6; }
+    .err-msg { color: var(--danger); font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+    /* Shelf View */
+    .shelf-sticky {
+      position: sticky; top: calc(52px + var(--safe-t)); z-index: 25;
+      background: var(--bg); border-bottom: 1px solid var(--border);
+      padding: 8px 12px 10px;
+    }
+    .search-box {
+      width: 100%; padding: 9px 13px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      font-size: 14.5px; outline: none; margin-bottom: 8px;
+    }
+    .search-box:focus { border-color: var(--accent); }
+
+    /* Category Tabs */
+    .tab-row {
+      display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .tab-row::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      border-radius: 999px; padding: 5px 11px; font-size: 13px; font-weight: 600;
+      white-space: nowrap; cursor: pointer; flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .tab-btn .cnt {
+      font-size: 11px; padding: 0 5px; border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16); color: inherit; font-weight: 700;
+    }
+    .tab-btn.active {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .tab-btn.active .cnt {
+      background: rgba(255, 255, 255, 0.24); color: #fff;
+    }
+
+    .container {
+      max-width: 820px; margin: 0 auto;
+      padding: 10px 12px calc(36px + var(--safe-b));
+    }
+    .meta-strip {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--muted); margin: 0 2px 10px;
+    }
+    .cross-banner {
+      background: var(--accent-soft); border: 1px solid rgba(96, 165, 250, 0.35);
+      color: var(--accent); border-radius: 11px; padding: 9px 12px;
+      font-size: 13px; margin-bottom: 10px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    /* Compact Session Card */
+    .session-card {
+      position: relative;
+      background: var(--card); border: 1px solid var(--border);
+      border-left: 3.5px solid var(--cat-color, var(--accent));
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
+      cursor: pointer; transition: transform 0.08s;
+    }
+    .session-card:active { transform: scale(0.99); }
+    .session-head {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 3px;
+    }
+    .session-title {
+      flex: 1; min-width: 0; font-weight: 700; font-size: 15px; line-height: 1.35;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .pill {
+      display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); font-weight: 600; flex-shrink: 0;
+    }
+    .more-btn {
+      border: 0; background: transparent; color: var(--muted);
+      font-size: 17px; line-height: 1; padding: 2px 6px; border-radius: 8px;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .more-btn:active { background: var(--accent-soft); }
+    .session-preview {
+      font-size: 12.5px; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      margin-bottom: 5px;
+    }
+    .session-foot {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11.5px; color: var(--muted);
+    }
+    .cat-tag {
+      font-size: 11px; padding: 1px 6px; border-radius: 6px;
+      background: rgba(148, 163, 184, 0.12); color: var(--muted);
+    }
+    .hidden-footer {
+      text-align: center; margin-top: 16px;
+    }
+    .link-btn {
+      background: transparent; border: 0; color: var(--muted);
+      font-size: 12.5px; text-decoration: underline; cursor: pointer; padding: 6px 10px;
+    }
+
+    /* Bottom Action Sheet */
+    .sheet-mask {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .sheet {
+      width: 100%; max-width: 520px; background: var(--bg2);
+      border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      padding: 14px 16px calc(18px + var(--safe-b));
+    }
+    .sheet-title {
+      font-weight: 700; font-size: 14.5px; margin-bottom: 12px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .sheet-sec {
+      font-size: 12px; color: var(--muted); margin: 10px 0 6px;
+    }
+    .sheet-cats {
+      display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px;
+    }
+    .sheet-item {
+      width: 100%; text-align: left; padding: 11px 12px; margin-bottom: 7px;
+      border-radius: 11px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 14.5px; cursor: pointer;
+    }
+    .sheet-item.danger { color: var(--danger); }
+    .sheet-cancel {
+      width: 100%; padding: 10px; border-radius: 11px; border: 0;
+      background: transparent; color: var(--muted); font-size: 14px; cursor: pointer;
+    }
+
+    /* Reader View */
+    .subbar {
+      position: sticky; top: calc(52px + var(--safe-t)); z-index: 25;
+      background: var(--bg); border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+    }
+    .chip-row {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      border-radius: 999px; padding: 4px 11px; font-size: 12.5px; white-space: nowrap;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .reader-search-wrap { margin-top: 8px; display: flex; gap: 8px; align-items: center; }
+    .reader-search-wrap input { margin-bottom: 0; padding: 8px 12px; font-size: 14px; }
+    .match-count { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+    .date-divider {
+      text-align: center; margin: 18px 0 12px;
+    }
+    .date-divider span {
+      display: inline-block; background: var(--card); border: 1px solid var(--border);
+      color: var(--muted); font-size: 12px; padding: 3px 12px; border-radius: 999px;
+    }
+    .msg {
+      border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+      border: 1px solid var(--border); word-break: break-word; overflow-wrap: anywhere;
+    }
+    .msg.u { background: var(--card-u); border-color: rgba(96, 165, 250, 0.28); }
+    .msg.a { background: var(--card); }
+    .msg-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--muted); margin-bottom: 6px;
+    }
+    .msg-role { font-weight: 700; color: var(--accent); }
+    .msg.a .msg-role { color: #34d399; }
+    body.light .msg.a .msg-role { color: #059669; }
+    .star-btn {
+      background: transparent; border: 0; color: var(--muted); font-size: 16px;
+      cursor: pointer; padding: 2px 6px;
+    }
+    .star-btn.starred { color: var(--warn); }
+
+    /* Markdown Styles */
+    .md h1, .md h2, .md h3, .md h4 { margin: 14px 0 8px; line-height: 1.35; }
+    .md h1 { font-size: 1.25em; }
+    .md h2 { font-size: 1.15em; }
+    .md h3 { font-size: 1.06em; }
+    .md p { margin: 0 0 9px; }
+    .md p:last-child { margin-bottom: 0; }
+    .md ul, .md ol { margin: 6px 0 10px; padding-left: 20px; }
+    .md li { margin: 3px 0; }
+    .md blockquote {
+      margin: 8px 0; padding: 6px 12px; border-left: 3px solid var(--accent);
+      background: var(--accent-soft); border-radius: 0 8px 8px 0; color: var(--text);
+    }
+    .md hr { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
+    .md code {
+      background: var(--code-bg); padding: 1px 5px; border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em;
+    }
+    .md pre {
+      background: var(--code-bg); padding: 10px 12px; border-radius: 10px;
+      overflow-x: auto; margin: 8px 0; border: 1px solid var(--border);
+    }
+    .md pre code { background: transparent; padding: 0; font-size: 0.84em; line-height: 1.5; }
+    .table-wrap { overflow-x: auto; margin: 8px 0; -webkit-overflow-scrolling: touch; }
+    .md table { border-collapse: collapse; width: 100%; min-width: 360px; font-size: 0.88em; }
+    .md th, .md td {
+      border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top;
+    }
+    .md th { background: var(--accent-soft); font-weight: 700; }
+    .md a { color: var(--accent); text-decoration: underline; }
+    .file-pill {
+      display: inline-block; background: var(--code-bg); border: 1px solid var(--border);
+      padding: 0 6px; border-radius: 6px; font-size: 0.86em; color: var(--accent);
+    }
+    mark { background: rgba(245, 158, 11, 0.35); color: inherit; border-radius: 3px; padding: 0 2px; }
+
+    /* Floating scroll buttons */
+    .fab-group {
+      position: fixed; right: 14px; bottom: calc(18px + var(--safe-b)); z-index: 28;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .fab {
+      width: 40px; height: 40px; border-radius: 50%;
+      border: 1px solid var(--border); background: var(--bg2); color: var(--text);
+      font-size: 16px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); cursor: pointer;
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: calc(24px + var(--safe-b)); transform: translateX(-50%);
+      background: #1e293b; color: #fff; padding: 8px 16px; border-radius: 999px;
+      font-size: 13px; z-index: 99; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <!-- Lock Screen -->
+  <div id="lockView" class="lock-wrap">
+    <div class="lock-card">
+      <div class="lock-badge">AES-256-GCM · 本地端到端解密</div>
+      <h1>科研问答私密本</h1>
+      <p>所有会话标题与正文均已在本地高强度加密。输入你的口令在手机内存中解密阅读。</p>
+      <div class="pw-row">
+        <input id="pwInput" class="pw-input" type="password" placeholder="输入解密口令" autocomplete="current-password" />
+        <button id="togglePwBtn" class="icon-btn" type="button" title="显示/隐藏">👁</button>
+      </div>
+      <label class="remember-row">
+        <input id="rememberChk" type="checkbox" checked />
+        <span>在本机记住口令（下次打开自动解锁，随时可一键锁定清除）</span>
+      </label>
+      <button id="unlockBtn" class="primary-btn" type="button">解锁进入</button>
+      <div id="lockErr" class="err-msg"></div>
+    </div>
+  </div>
+
+  <!-- Shelf Screen -->
+  <div id="shelfView" class="hidden">
+    <div class="topbar">
+      <div class="topbar-title">📚 科研问答私密本</div>
+      <button id="refreshBtn" class="icon-btn" title="拉取最新">↻</button>
+      <button id="fontBtn" class="icon-btn" title="切换字号">A</button>
+      <button id="themeBtn" class="icon-btn" title="日/夜切换">☀️</button>
+      <button id="lockBtn" class="icon-btn" title="锁定并清除本机口令">🔒</button>
+    </div>
+    <div class="shelf-sticky">
+      <input id="shelfSearch" class="search-box" type="search" placeholder="搜索会话标题或最近提问..." />
+      <div id="catTabs" class="tab-row"></div>
+    </div>
+    <div class="container">
+      <div id="shelfMeta" class="meta-strip"></div>
+      <div id="crossBanner" class="cross-banner hidden"></div>
+      <div id="sessionList"></div>
+      <div id="hiddenFooter" class="hidden-footer hidden"></div>
+    </div>
+  </div>
+
+  <!-- Reader Screen -->
+  <div id="readerView" class="hidden">
+    <div class="topbar">
+      <button id="backBtn" class="icon-btn" title="返回书架">←</button>
+      <div id="readerTitle" class="topbar-title"></div>
+      <button id="readerSearchBtn" class="icon-btn" title="搜正文">🔍</button>
+      <button id="readerFontBtn" class="icon-btn" title="字号">A</button>
+      <button id="readerThemeBtn" class="icon-btn" title="日/夜">☀️</button>
+    </div>
+    <div class="subbar">
+      <div id="dateChips" class="chip-row"></div>
+      <div id="readerSearchWrap" class="reader-search-wrap hidden">
+        <input id="readerSearch" class="search-box" type="search" placeholder="搜索当前会话问答正文..." />
+        <span id="matchCount" class="match-count"></span>
+      </div>
+    </div>
+    <div id="msgList" class="container"></div>
+    <div class="fab-group">
+      <button id="topBtn" class="fab" title="回到顶部">↑</button>
+      <button id="bottomBtn" class="fab" title="直达最新">↓</button>
+    </div>
+  </div>
+
+  <!-- Action Sheet Modal -->
+  <div id="sheetMask" class="sheet-mask hidden">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div id="sheetTitle" class="sheet-title"></div>
+      <div class="sheet-sec">移动到分类</div>
+      <div id="sheetCats" class="sheet-cats"></div>
+      <button id="sheetPinBtn" class="sheet-item"></button>
+      <button id="sheetStarBtn" class="sheet-item"></button>
+      <button id="sheetHideBtn" class="sheet-item danger"></button>
+      <button id="sheetCancelBtn" class="sheet-cancel">取消</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const LS_PW = "qa_vault_pw_v1";
+    const LS_THEME = "qa_vault_theme_v1";
+    const LS_FS = "qa_vault_fs_v1";
+    const LS_STARS = "qa_vault_stars_v1";
+    const LS_TAB = "qa_vault_tab_v2";
+    const LS_OVERRIDES = "qa_vault_local_overrides_v1";
+    const LS_SCROLL = "qa_vault_scroll_v1";
+
+    const DEFAULT_CATS = [
+      { id: "research", label: "🔬 科研论文", short: "科研论文", color: "#3b82f6" },
+      { id: "study", label: "📚 课程文献", short: "课程文献", color: "#10b981" },
+      { id: "ai", label: "🤖 AI 与节点", short: "AI与节点", color: "#a855f7" },
+      { id: "misc", label: "🛠️ 系统杂项", short: "系统杂项", color: "#64748b" },
+    ];
+
+    let cryptoKey = null;
+    let vaultIndex = null;
+    let activeTab = "research";
+    let showHiddenView = false;
+    let currentSessionMeta = null;
+    let currentSessionData = null;
+    let activeDate = "ALL";
+    let onlyStarred = false;
+    let searchQuery = "";
+    let sessionCache = new Map();
+    let sheetSessionId = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 2200);
+    }
+
+    function getLocalOverrides() {
+      try { return JSON.parse(localStorage.getItem(LS_OVERRIDES) || "{}"); }
+      catch { return {}; }
+    }
+    function setLocalOverride(sid, patch) {
+      const all = getLocalOverrides();
+      all[sid] = Object.assign({}, all[sid] || {}, patch);
+      localStorage.setItem(LS_OVERRIDES, JSON.stringify(all));
+    }
+
+    function getScrollMap() {
+      try { return JSON.parse(localStorage.getItem(LS_SCROLL) || "{}"); }
+      catch { return {}; }
+    }
+    function saveScrollPos(sid, y) {
+      const m = getScrollMap();
+      m[sid] = Math.max(0, Math.round(y));
+      localStorage.setItem(LS_SCROLL, JSON.stringify(m));
+    }
+
+    function getCategories() {
+      return (vaultIndex && vaultIndex.categories && vaultIndex.categories.length)
+        ? vaultIndex.categories
+        : DEFAULT_CATS;
+    }
+
+    function catById(cid) {
+      return getCategories().find((c) => c.id === cid) || getCategories()[getCategories().length - 1];
+    }
+
+    function effectiveSession(s) {
+      const ov = getLocalOverrides()[s.id] || {};
+      return {
+        ...s,
+        category: ov.category || s.category || "misc",
+        pinned: ov.pinned !== undefined ? ov.pinned : !!s.pinned,
+        featured: ov.featured !== undefined ? ov.featured : (!!s.pinned || !!s.starred),
+        hidden: !!ov.hidden,
+      };
+    }
+
+    function applyPrefs() {
+      const theme = localStorage.getItem(LS_THEME) || "dark";
+      document.body.classList.toggle("light", theme === "light");
+      const icon = theme === "light" ? "🌙" : "☀️";
+      $("themeBtn").textContent = icon;
+      $("readerThemeBtn").textContent = icon;
+      const fs = parseInt(localStorage.getItem(LS_FS) || "15", 10);
+      document.documentElement.style.setProperty("--fs", fs + "px");
+    }
+
+    function toggleTheme() {
+      const next = document.body.classList.contains("light") ? "dark" : "light";
+      localStorage.setItem(LS_THEME, next);
+      applyPrefs();
+    }
+
+    function cycleFont() {
+      const sizes = [14, 15, 17, 19];
+      const cur = parseInt(localStorage.getItem(LS_FS) || "15", 10);
+      const next = sizes[(sizes.indexOf(cur) + 1) % sizes.length];
+      localStorage.setItem(LS_FS, String(next));
+      applyPrefs();
+      showToast(`字号 ${next}px`);
+    }
+
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+
+    async function deriveKey(passphrase, saltB64, iterations) {
+      if (!window.crypto || !window.crypto.subtle) {
+        throw new Error("当前环境不支持 Web Crypto（请使用 HTTPS 访问）");
+      }
+      const enc = new TextEncoder();
+      const baseKey = await crypto.subtle.importKey(
+        "raw", enc.encode(passphrase), { name: "PBKDF2" }, false, ["deriveKey"]
+      );
+      return crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: b64ToBytes(saltB64),
+          iterations: iterations,
+          hash: "SHA-256",
+        },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"]
+      );
+    }
+
+    async function decryptEnvelope(key, env) {
+      const pt = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: b64ToBytes(env.iv) },
+        key,
+        b64ToBytes(env.ct)
+      );
+      return JSON.parse(new TextDecoder().decode(pt));
+    }
+
+    async function fetchJson(path, bust = false) {
+      const url = bust ? `${path}?t=${Date.now()}` : path;
+      const res = await fetch(url, { cache: "no-cache" });
+      if (!res.ok) throw new Error(`加载失败 (${res.status})`);
+      return res.json();
+    }
+
+    async function unlockWith(passphrase, bust = false) {
+      $("lockErr").textContent = "";
+      $("unlockBtn").disabled = true;
+      $("unlockBtn").textContent = "解密中...";
+      try {
+        const indexEnv = await fetchJson("./data/index.enc.json", bust);
+        const key = await deriveKey(passphrase, indexEnv.salt, indexEnv.iter);
+        const indexData = await decryptEnvelope(key, indexEnv);
+        cryptoKey = key;
+        vaultIndex = indexData;
+        sessionCache.clear();
+        activeTab = localStorage.getItem(LS_TAB) || indexData.default_tab || "research";
+        if ($("rememberChk").checked) {
+          localStorage.setItem(LS_PW, passphrase);
+        } else {
+          localStorage.removeItem(LS_PW);
+        }
+        showShelf();
+      } catch (err) {
+        console.error(err);
+        $("lockErr").textContent =
+          err && err.name === "OperationError"
+            ? "口令不正确，无法解密（请检查大小写与符号）"
+            : `解锁失败：${err.message || err}`;
+        localStorage.removeItem(LS_PW);
+      } finally {
+        $("unlockBtn").disabled = false;
+        $("unlockBtn").textContent = "解锁进入";
+      }
+    }
+
+    function showShelf() {
+      $("lockView").classList.add("hidden");
+      $("readerView").classList.add("hidden");
+      $("shelfView").classList.remove("hidden");
+      renderShelf();
+    }
+
+    function renderCategoryTabs(visibleAll) {
+      const cats = getCategories();
+      const counts = { all: visibleAll.length, featured: 0 };
+      for (const c of cats) counts[c.id] = 0;
+      for (const s of visibleAll) {
+        counts[s.category] = (counts[s.category] || 0) + 1;
+        if (s.featured) counts.featured++;
+      }
+
+      const tabDefs = [
+        ...cats.map((c) => ({ id: c.id, label: c.label, count: counts[c.id] || 0 })),
+        { id: "featured", label: "⭐ 精选", count: counts.featured },
+        { id: "all", label: "全部", count: counts.all },
+      ];
+
+      const row = $("catTabs");
+      row.innerHTML = "";
+      for (const t of tabDefs) {
+        const b = document.createElement("button");
+        b.className = "tab-btn" + (!showHiddenView && activeTab === t.id ? " active" : "");
+        b.innerHTML = `${escHtml(t.label)}<span class="cnt">${t.count}</span>`;
+        b.onclick = () => {
+          showHiddenView = false;
+          activeTab = t.id;
+          localStorage.setItem(LS_TAB, activeTab);
+          renderShelf();
+        };
+        row.appendChild(b);
+      }
+    }
+
+    function renderShelf() {
+      if (!vaultIndex) return;
+      const allEff = vaultIndex.sessions.map(effectiveSession);
+      const visibleAll = allEff.filter((s) => !s.hidden);
+      const hiddenAll = allEff.filter((s) => s.hidden);
+
+      renderCategoryTabs(visibleAll);
+
+      const q = $("shelfSearch").value.trim().toLowerCase();
+      const matchQuery = (s) =>
+        !q ||
+        s.title.toLowerCase().includes(q) ||
+        (s.preview || "").toLowerCase().includes(q);
+
+      let pool = showHiddenView ? hiddenAll : visibleAll;
+      if (!showHiddenView) {
+        if (activeTab === "featured") pool = pool.filter((s) => s.featured);
+        else if (activeTab !== "all") pool = pool.filter((s) => s.category === activeTab);
+      }
+
+      const list = pool.filter(matchQuery).sort((a, b) => {
+        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+        return b.updated.localeCompare(a.updated);
+      });
+
+      // Cross-tab search banner
+      const banner = $("crossBanner");
+      if (q && !showHiddenView && activeTab !== "all") {
+        const globalHits = visibleAll.filter(matchQuery).length;
+        if (globalHits > list.length) {
+          banner.classList.remove("hidden");
+          banner.innerHTML = `<span>全部会话中共命中 <strong>${globalHits}</strong> 个</span><span>查看全部 →</span>`;
+          banner.onclick = () => {
+            activeTab = "all";
+            localStorage.setItem(LS_TAB, "all");
+            renderShelf();
+          };
+        } else {
+          banner.classList.add("hidden");
+        }
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      const tabLabel = showHiddenView
+        ? "已隐藏归档"
+        : activeTab === "all"
+        ? "全部"
+        : activeTab === "featured"
+        ? "⭐ 精选"
+        : catById(activeTab).label;
+      $("shelfMeta").innerHTML = `<span>${escHtml(tabLabel)} · ${list.length} 个会话</span><span>同步 ${vaultIndex.generated_at.slice(5, 16)}</span>`;
+
+      const root = $("sessionList");
+      root.innerHTML = "";
+      if (!list.length) {
+        root.innerHTML = `<div style="text-align:center;color:var(--muted);padding:44px 12px;">当前分类下暂无会话${q ? "（试试切换「全部」搜索）" : ""}</div>`;
+      } else {
+        for (const s of list) {
+          const cat = catById(s.category);
+          const card = document.createElement("div");
+          card.className = "session-card";
+          card.style.setProperty("--cat-color", cat.color || "#3b82f6");
+          card.innerHTML = `
+            <div class="session-head">
+              <div class="session-title">${s.pinned ? "📌 " : ""}${s.featured && !s.pinned ? "⭐ " : ""}${escHtml(s.title)}</div>
+              <span class="pill">${s.turns}轮</span>
+              <button class="more-btn" type="button" title="分类与管理">⋯</button>
+            </div>
+            <div class="session-preview">${escHtml(s.preview || "")}</div>
+            <div class="session-foot">
+              <span>${activeTab === "all" || activeTab === "featured" || showHiddenView ? `<span class="cat-tag">${escHtml(cat.short)}</span> ` : ""}${s.since ? "起点 " + escHtml(s.since.slice(5, 16)) : escHtml(s.first.slice(0, 10))}</span>
+              <span>${escHtml(s.updated.slice(5, 16))}</span>
+            </div>
+          `;
+          card.onclick = () => openSession(s, true);
+          card.querySelector(".more-btn").onclick = (e) => {
+            e.stopPropagation();
+            openActionSheet(s);
+          };
+          root.appendChild(card);
+        }
+      }
+
+      const hf = $("hiddenFooter");
+      if (hiddenAll.length > 0 || showHiddenView) {
+        hf.classList.remove("hidden");
+        hf.innerHTML = showHiddenView
+          ? `<button class="link-btn" id="toggleHiddenBtn">← 返回正常分类视图</button>`
+          : `<button class="link-btn" id="toggleHiddenBtn">查看已隐藏的 ${hiddenAll.length} 个会话</button>`;
+        $("toggleHiddenBtn").onclick = () => {
+          showHiddenView = !showHiddenView;
+          renderShelf();
+        };
+      } else {
+        hf.classList.add("hidden");
+      }
+    }
+
+    function openActionSheet(s) {
+      sheetSessionId = s.id;
+      $("sheetTitle").textContent = s.title;
+      const catsRow = $("sheetCats");
+      catsRow.innerHTML = "";
+      for (const c of getCategories()) {
+        const b = document.createElement("button");
+        b.className = "chip" + (s.category === c.id ? " active" : "");
+        b.textContent = c.label;
+        b.onclick = () => {
+          setLocalOverride(s.id, { category: c.id });
+          closeSheet();
+          renderShelf();
+          showToast(`已移至 ${c.short}`);
+        };
+        catsRow.appendChild(b);
+      }
+      $("sheetPinBtn").textContent = s.pinned ? "取消置顶" : "📌 置顶到顶部";
+      $("sheetPinBtn").onclick = () => {
+        setLocalOverride(s.id, { pinned: !s.pinned });
+        closeSheet();
+        renderShelf();
+        showToast(s.pinned ? "已取消置顶" : "已置顶");
+      };
+      $("sheetStarBtn").textContent = s.featured ? "移出 ⭐ 精选" : "⭐ 加入精选";
+      $("sheetStarBtn").onclick = () => {
+        setLocalOverride(s.id, { featured: !s.featured });
+        closeSheet();
+        renderShelf();
+        showToast(s.featured ? "已移出精选" : "已加入精选");
+      };
+      $("sheetHideBtn").textContent = s.hidden ? "恢复显示该会话" : "🙈 在本机隐藏该会话";
+      $("sheetHideBtn").onclick = () => {
+        setLocalOverride(s.id, { hidden: !s.hidden });
+        closeSheet();
+        renderShelf();
+        showToast(s.hidden ? "已恢复显示" : "已隐藏（底部可找回）");
+      };
+      $("sheetMask").classList.remove("hidden");
+    }
+
+    function closeSheet() {
+      $("sheetMask").classList.add("hidden");
+      sheetSessionId = null;
+    }
+
+    async function openSession(meta, pushHist = false) {
+      currentSessionMeta = meta;
+      activeDate = "ALL";
+      onlyStarred = false;
+      searchQuery = "";
+      $("readerSearch").value = "";
+      $("readerSearchWrap").classList.add("hidden");
+      $("shelfView").classList.add("hidden");
+      $("readerView").classList.remove("hidden");
+      $("readerTitle").textContent = meta.title;
+      $("msgList").innerHTML = `<div style="text-align:center;color:var(--muted);padding:40px 0;">正在本地解密加载...</div>`;
+      if (pushHist) {
+        history.pushState({ view: "reader", id: meta.id }, "", `#s=${meta.id}`);
+      }
+      try {
+        let data = sessionCache.get(meta.id);
+        if (!data) {
+          const env = await fetchJson(`./${meta.file}`);
+          data = await decryptEnvelope(cryptoKey, env);
+          sessionCache.set(meta.id, data);
+        }
+        currentSessionData = data;
+        renderDateChips();
+        renderMessages();
+        const savedY = getScrollMap()[meta.id] || 0;
+        requestAnimationFrame(() => window.scrollTo({ top: savedY }));
+      } catch (err) {
+        $("msgList").innerHTML = `<div style="color:var(--danger);padding:20px;">加载或解密失败：${escHtml(err.message || String(err))}</div>`;
+      }
+    }
+
+    function getStars() {
+      try { return new Set(JSON.parse(localStorage.getItem(LS_STARS) || "[]")); }
+      catch { return new Set(); }
+    }
+    function saveStars(set) {
+      localStorage.setItem(LS_STARS, JSON.stringify([...set]));
+    }
+
+    function renderDateChips() {
+      const row = $("dateChips");
+      row.innerHTML = "";
+      const addChip = (label, active, onClick) => {
+        const b = document.createElement("button");
+        b.className = "chip" + (active ? " active" : "");
+        b.textContent = label;
+        b.onclick = onClick;
+        row.appendChild(b);
+      };
+      addChip(`全部 (${currentSessionData.messages.length})`, activeDate === "ALL" && !onlyStarred, () => {
+        activeDate = "ALL"; onlyStarred = false; renderDateChips(); renderMessages();
+      });
+      addChip("★ 收藏", onlyStarred, () => {
+        onlyStarred = !onlyStarred; if (onlyStarred) activeDate = "ALL";
+        renderDateChips(); renderMessages();
+      });
+      for (const d of currentSessionData.dates || []) {
+        addChip(d.slice(5), activeDate === d && !onlyStarred, () => {
+          activeDate = d; onlyStarred = false; renderDateChips(); renderMessages();
+        });
+      }
+    }
+
+    function escHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderInline(text) {
+      let s = escHtml(text);
+      const codes = [];
+      s = s.replace(/`([^`\n]+)`/g, (_, c) => {
+        codes.push(`<code>${c}</code>`);
+        return `\u0000CODE${codes.length - 1}\u0000`;
+      });
+      s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => {
+        if (/^https?:\/\//i.test(url)) {
+          return `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+        }
+        return `<span class="file-pill">📄 ${label}</span>`;
+      });
+      s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+      s = s.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => codes[Number(i)]);
+      return s;
+    }
+
+    function renderMarkdown(md) {
+      const lines = String(md || "").replace(/\r\n/g, "\n").split("\n");
+      let html = "";
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
+        if (/^```/.test(line.trim())) {
+          const buf = [];
+          i++;
+          while (i < lines.length && !/^```/.test(lines[i].trim())) {
+            buf.push(lines[i]);
+            i++;
+          }
+          i++;
+          html += `<pre><code>${escHtml(buf.join("\n"))}</code></pre>`;
+          continue;
+        }
+        if (!line.trim()) { i++; continue; }
+        if (/^(-{3,}|\*{3,}|_{3,})$/.test(line.trim())) {
+          html += "<hr />";
+          i++; continue;
+        }
+        const hm = line.match(/^(#{1,4})\s+(.*)$/);
+        if (hm) {
+          const lvl = hm[1].length;
+          html += `<h${lvl}>${renderInline(hm[2])}</h${lvl}>`;
+          i++; continue;
+        }
+        if (line.includes("|") && i + 1 < lines.length && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])) {
+          const splitRow = (r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+          const headers = splitRow(line);
+          i += 2;
+          const rows = [];
+          while (i < lines.length && lines[i].includes("|") && lines[i].trim()) {
+            rows.push(splitRow(lines[i]));
+            i++;
+          }
+          html += `<div class="table-wrap"><table><thead><tr>${headers.map((h) => `<th>${renderInline(h)}</th>`).join("")}</tr></thead><tbody>`;
+          for (const r of rows) {
+            html += `<tr>${headers.map((_, idx) => `<td>${renderInline(r[idx] || "")}</td>`).join("")}</tr>`;
+          }
+          html += `</tbody></table></div>`;
+          continue;
+        }
+        if (/^\s*>\s?/.test(line)) {
+          const buf = [];
+          while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+            buf.push(lines[i].replace(/^\s*>\s?/, ""));
+            i++;
+          }
+          html += `<blockquote>${buf.map((b) => renderInline(b)).join("<br />")}</blockquote>`;
+          continue;
+        }
+        if (/^\s*[-*•]\s+/.test(line)) {
+          html += "<ul>";
+          while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) {
+            html += `<li>${renderInline(lines[i].replace(/^\s*[-*•]\s+/, ""))}</li>`;
+            i++;
+          }
+          html += "</ul>";
+          continue;
+        }
+        if (/^\s*\d+\.\s+/.test(line)) {
+          html += "<ol>";
+          while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+            html += `<li>${renderInline(lines[i].replace(/^\s*\d+\.\s+/, ""))}</li>`;
+            i++;
+          }
+          html += "</ol>";
+          continue;
+        }
+        const pbuf = [line];
+        i++;
+        while (
+          i < lines.length &&
+          lines[i].trim() &&
+          !/^(#{1,4}\s|```|\s*[-*•]\s|\s*\d+\.\s|\s*>\s?|-{3,}$)/.test(lines[i]) &&
+          !(lines[i].includes("|") && i + 1 < lines.length && /^\s*\|?[\s:-]+\|/.test(lines[i + 1]))
+        ) {
+          pbuf.push(lines[i]);
+          i++;
+        }
+        html += `<p>${pbuf.map((p) => renderInline(p)).join("<br />")}</p>`;
+      }
+      return html;
+    }
+
+    function highlightHtml(html, q) {
+      if (!q) return html;
+      const safe = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp(`(${safe})`, "gi");
+      return html.replace(/(<[^>]+>)|([^<]+)/g, (m, tag, text) =>
+        tag ? tag : text.replace(re, "<mark>$1</mark>")
+      );
+    }
+
+    function renderMessages() {
+      const root = $("msgList");
+      const stars = getStars();
+      const q = searchQuery.trim().toLowerCase();
+      const msgs = currentSessionData.messages;
+      const filtered = [];
+      for (let idx = 0; idx < msgs.length; idx++) {
+        const m = msgs[idx];
+        const key = `${currentSessionMeta.id}:${idx}`;
+        if (onlyStarred && !stars.has(key)) continue;
+        if (activeDate !== "ALL" && m.d !== activeDate) continue;
+        if (q && !m.c.toLowerCase().includes(q)) continue;
+        filtered.push({ m, idx, key });
+      }
+      $("matchCount").textContent = q ? `命中 ${filtered.length} 条` : "";
+
+      if (!filtered.length) {
+        root.innerHTML = `<div style="text-align:center;color:var(--muted);padding:48px 0;">没有匹配的问答记录</div>`;
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      let lastDate = "";
+      for (const item of filtered) {
+        const { m, key } = item;
+        if (m.d !== lastDate) {
+          lastDate = m.d;
+          const div = document.createElement("div");
+          div.className = "date-divider";
+          div.innerHTML = `<span>${escHtml(m.d)}</span>`;
+          frag.appendChild(div);
+        }
+        const card = document.createElement("div");
+        card.className = `msg ${m.role}`;
+        const isStar = stars.has(key);
+        const bodyHtml = highlightHtml(renderMarkdown(m.c), searchQuery.trim());
+        card.innerHTML = `
+          <div class="msg-meta">
+            <span class="msg-role">${m.role === "u" ? "我 · 提问" : "Antigravity · 回答"}</span>
+            <span>
+              <span>${escHtml(m.t.slice(5))}</span>
+              <button class="star-btn ${isStar ? "starred" : ""}" data-k="${escHtml(key)}" title="收藏">${isStar ? "★" : "☆"}</button>
+            </span>
+          </div>
+          <div class="md">${bodyHtml}</div>
+        `;
+        card.querySelector(".star-btn").onclick = (e) => {
+          const btn = e.currentTarget;
+          const k = btn.getAttribute("data-k");
+          const s = getStars();
+          if (s.has(k)) { s.delete(k); btn.classList.remove("starred"); btn.textContent = "☆"; }
+          else { s.add(k); btn.classList.add("starred"); btn.textContent = "★"; }
+          saveStars(s);
+          if (onlyStarred) renderMessages();
+        };
+        frag.appendChild(card);
+      }
+      root.innerHTML = "";
+      root.appendChild(frag);
+    }
+
+    // Track scroll position in reader view (throttled)
+    let scrollTimer = null;
+    window.addEventListener("scroll", () => {
+      if ($("readerView").classList.contains("hidden") || !currentSessionMeta) return;
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
+        if (activeDate === "ALL" && !onlyStarred && !searchQuery) {
+          saveScrollPos(currentSessionMeta.id, window.scrollY);
+        }
+      }, 250);
+    }, { passive: true });
+
+    // Event bindings
+    $("togglePwBtn").onclick = () => {
+      const ip = $("pwInput");
+      ip.type = ip.type === "password" ? "text" : "password";
+    };
+    $("unlockBtn").onclick = () => {
+      const pw = $("pwInput").value;
+      if (!pw) { $("lockErr").textContent = "请输入口令"; return; }
+      unlockWith(pw, false);
+    };
+    $("pwInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("unlockBtn").click();
+    });
+    $("shelfSearch").addEventListener("input", renderShelf);
+    $("refreshBtn").onclick = async () => {
+      const saved = localStorage.getItem(LS_PW);
+      if (saved) {
+        showToast("正在拉取最新密文...");
+        await unlockWith(saved, true);
+        showToast("已更新到最新");
+      } else {
+        location.reload();
+      }
+    };
+    $("themeBtn").onclick = toggleTheme;
+    $("readerThemeBtn").onclick = toggleTheme;
+    $("fontBtn").onclick = cycleFont;
+    $("readerFontBtn").onclick = cycleFont;
+    $("lockBtn").onclick = () => {
+      localStorage.removeItem(LS_PW);
+      cryptoKey = null;
+      vaultIndex = null;
+      sessionCache.clear();
+      $("pwInput").value = "";
+      $("shelfView").classList.add("hidden");
+      $("readerView").classList.add("hidden");
+      $("lockView").classList.remove("hidden");
+      showToast("已锁定并清除本机口令");
+    };
+    $("backBtn").onclick = () => {
+      if (location.hash.startsWith("#s=")) history.back();
+      else showShelf();
+    };
+    window.addEventListener("popstate", () => {
+      if (!$("readerView").classList.contains("hidden") && !location.hash.startsWith("#s=")) {
+        showShelf();
+      }
+    });
+    $("readerSearchBtn").onclick = () => {
+      const wrap = $("readerSearchWrap");
+      wrap.classList.toggle("hidden");
+      if (!wrap.classList.contains("hidden")) $("readerSearch").focus();
+      else { searchQuery = ""; $("readerSearch").value = ""; renderMessages(); }
+    };
+    $("readerSearch").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderMessages();
+    });
+    $("topBtn").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+    $("bottomBtn").onclick = () => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+    $("sheetMask").onclick = closeSheet;
+    $("sheetCancelBtn").onclick = closeSheet;
+
+    applyPrefs();
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+    const savedPw = localStorage.getItem(LS_PW);
+    if (savedPw) {
+      $("pwInput").value = savedPw;
+      unlockWith(savedPw, false);
+    }
+  </script>
+</body>
+</html>

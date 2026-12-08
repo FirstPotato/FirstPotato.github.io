@@ -1,4 +1,4 @@
-const CACHE = "timetable-enc-v15";
+const CACHE = "timetable-enc-v16";
 const ASSETS = [
   "./",
   "./index.html",

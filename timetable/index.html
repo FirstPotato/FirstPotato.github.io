@@ -189,7 +189,9 @@
   <script>
     const LS_PW = "timetable_pw_v1";
     const LS_QA_PW = "qa_vault_pw_v1";
+    const LS_ENV = "timetable_enc_cache_v1";
     let activePassphrase = null;
+    let isUnlocked = false;
 
     function esc(str) {
       return String(str == null ? "" : str)
@@ -369,6 +371,37 @@
       };
     });
 
+    async function fetchEnvelope(bust) {
+      const url = bust ? `./timetable.enc.json?t=${Date.now()}` : "./timetable.enc.json";
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        let env;
+        try {
+          env = JSON.parse(text);
+        } catch (_parseErr) {
+          throw new Error("密文响应非 JSON（可能被缓存或网络拦截）");
+        }
+        if (!env || !env.salt || !env.iv || !env.ct || !env.iter) {
+          throw new Error("密文格式不完整");
+        }
+        try { localStorage.setItem(LS_ENV, JSON.stringify(env)); } catch (_e) {}
+        return { env, fromCache: false };
+      } catch (netErr) {
+        const cachedRaw = localStorage.getItem(LS_ENV);
+        if (cachedRaw) {
+          try {
+            const env = JSON.parse(cachedRaw);
+            if (env && env.salt && env.iv && env.ct && env.iter) {
+              return { env, fromCache: true };
+            }
+          } catch (_e) {}
+        }
+        throw new Error(`加载密文失败（${netErr && netErr.message ? netErr.message : netErr}），请检查网络后重试`);
+      }
+    }
+
     async function loadAndUnlock(passphrase, remember, bust) {
       const errEl = document.getElementById("lock-err");
       const btn = document.getElementById("unlock-btn");
@@ -376,12 +409,10 @@
       btn.disabled = true;
       btn.textContent = "解密中…";
       try {
-        const url = bust ? `./timetable.enc.json?t=${Date.now()}` : "./timetable.enc.json";
-        const res = await fetch(url, { cache: "no-cache" });
-        if (!res.ok) throw new Error(`加载密文失败 (${res.status})`);
-        const env = await res.json();
+        const { env, fromCache } = await fetchEnvelope(bust);
         const data = await decryptEnvelope(passphrase, env);
         activePassphrase = passphrase;
+        isUnlocked = true;
         if (remember) {
           localStorage.setItem(LS_PW, passphrase);
         } else {
@@ -390,15 +421,30 @@
         document.getElementById("lock-view").classList.add("hidden");
         document.getElementById("app-view").classList.remove("hidden");
         startApp(data);
+        if (fromCache) {
+          const st = document.getElementById("status");
+          st.textContent += " · 离线缓存";
+        }
       } catch (err) {
         console.error(err);
-        errEl.textContent =
-          err && err.name === "OperationError"
-            ? "口令不正确，无法解密（请检查大小写与符号）"
-            : `解锁失败：${err && err.message ? err.message : err}`;
-        localStorage.removeItem(LS_PW);
-        document.getElementById("app-view").classList.add("hidden");
-        document.getElementById("lock-view").classList.remove("hidden");
+        const isWrongPw = err && err.name === "OperationError";
+        const msg = isWrongPw
+          ? "口令不正确，无法解密（请检查大小写与符号）"
+          : `解锁失败：${err && err.message ? err.message : err}`;
+        if (isWrongPw) {
+          localStorage.removeItem(LS_PW);
+          isUnlocked = false;
+          errEl.textContent = msg;
+          document.getElementById("app-view").classList.add("hidden");
+          document.getElementById("lock-view").classList.remove("hidden");
+        } else if (isUnlocked) {
+          const st = document.getElementById("status");
+          if (!st.textContent.includes("刷新失败")) st.textContent += " · 刷新失败（保留当前缓存）";
+        } else {
+          errEl.textContent = msg;
+          document.getElementById("app-view").classList.add("hidden");
+          document.getElementById("lock-view").classList.remove("hidden");
+        }
       } finally {
         btn.disabled = false;
         btn.textContent = "解锁进入";
@@ -421,6 +467,7 @@
 
     document.getElementById("lock-btn").addEventListener("click", () => {
       activePassphrase = null;
+      isUnlocked = false;
       localStorage.removeItem(LS_PW);
       document.getElementById("pw-input").value = "";
       document.getElementById("app-view").classList.add("hidden");
@@ -428,7 +475,7 @@
     });
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=16", { updateViaCache: "none" });
+      navigator.serviceWorker.register("./sw.js?v=17", { updateViaCache: "none" });
     }
 
     (function boot() {
